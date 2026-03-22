@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — CV MASTER</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            base: '#0A0F1E',
+            surface: { DEFAULT: '#111827', float: '#1F2937', hover: '#283548' },
+            brand: { DEFAULT: '#2563EB', light: '#60A5FA', glow: '#2563EB33' },
+            accent: { emerald: '#10B981', amber: '#F59E0B', rose: '#EF4444' },
+            txt: { primary: '#F1F5F9', secondary: '#94A3B8', muted: '#64748B' },
+          },
+          fontFamily: {
+            display: ['Syne', 'sans-serif'],
+            body: ['DM Sans', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0A0F1E;
+      color: #F1F5F9;
+      font-family: 'DM Sans', sans-serif;
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+    }
+    .grid-bg {
+      background-image:
+        linear-gradient(rgba(37, 99, 235, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37, 99, 235, 0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    .input-field {
+      background: #111827;
+      border: 1px solid #1F2937;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 15px;
+      color: #F1F5F9;
+      font-family: 'DM Sans', sans-serif;
+      width: 100%;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      outline: none;
+    }
+    .input-field::placeholder { color: #64748B; }
+    .input-field:focus { border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+
+    .btn-glow {
+      position: relative; overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.3s ease;
+    }
+    .btn-glow:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 32px rgba(37, 99, 235, 0.3); }
+    .btn-glow:active { transform: translateY(0) scale(0.98); }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed #1F2937;
+      border-radius: 20px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.3s ease, background 0.3s ease;
+      position: relative;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: #2563EB;
+      background: rgba(37, 99, 235, 0.05);
+    }
+    .drop-zone.has-file {
+      border-color: #10B981;
+      background: rgba(16, 185, 129, 0.05);
+    }
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* Score badge */
+    .score-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: 'Syne', sans-serif;
+    }
+    .score-high { background: rgba(16, 185, 129, 0.15); color: #10B981; }
+    .score-mid { background: rgba(245, 158, 11, 0.15); color: #F59E0B; }
+    .score-low { background: rgba(239, 68, 68, 0.15); color: #EF4444; }
+
+    /* Status badge */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-completed { background: rgba(16, 185, 129, 0.1); color: #10B981; }
+    .status-processing { background: rgba(37, 99, 235, 0.1); color: #60A5FA; }
+    .status-failed { background: rgba(239, 68, 68, 0.1); color: #EF4444; }
+
+    /* Nav blur */
+    .nav-blur {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: rgba(10, 15, 30, 0.85);
+      border-bottom: 1px solid rgba(37, 99, 235, 0.08);
+    }
+
+    /* Progress overlay */
+    .upload-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 15, 30, 0.9);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .upload-overlay.hidden { display: none; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid #1F2937;
+      border-top-color: #2563EB;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    /* Fade in */
+    .fade-in { opacity: 0; transform: translateY(16px); animation: fadeUp 0.5s ease forwards; }
+    .fade-in-delay-1 { animation-delay: 0.1s; }
+    .fade-in-delay-2 { animation-delay: 0.2s; }
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0A0F1E; }
+    ::-webkit-scrollbar-thumb { background: #1F2937; border-radius: 3px; }
+  </style>
+</head>
+<body class="grid-bg">
+
+  <!-- Top Navigation -->
+  <nav class="nav-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-3">
+        <img src="logo.png" alt="CV MASTER" class="h-9 w-auto" />
+      </a>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-brand/20 border border-brand/30 flex items-center justify-center text-sm font-semibold text-brand-light" id="userAvatar">U</div>
+          <span class="text-sm text-txt-secondary font-body hidden sm:block" id="userName">User</span>
+        </div>
+        <button id="logoutBtn" class="text-sm text-txt-muted hover:text-accent-rose transition-colors font-body flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-6 py-10">
+
+    <!-- Upload Section -->
+    <section class="fade-in mb-12">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-xl bg-brand/10 border border-brand/20 flex items-center justify-center">
+          <svg class="w-5 h-5 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+        </div>
+        <div>
+          <h2 class="font-display font-700 text-2xl tracking-tight">Upload Your CV</h2>
+          <p class="text-sm text-txt-muted">Upload a PDF file and fill in your details to get started</p>
+        </div>
+      </div>
+
+      <div class="bg-surface/60 backdrop-blur-sm border border-surface-float/50 rounded-3xl p-8">
+        <form id="uploadForm">
+          <!-- Drop zone -->
+          <div class="drop-zone mb-6" id="dropZone">
+            <input type="file" accept=".pdf" id="cvFile" required />
+            <div id="dropContent">
+              <svg class="w-12 h-12 text-txt-muted mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <p class="text-txt-secondary font-body mb-1">Drag & drop your CV here, or <span class="text-brand-light font-semibold">browse</span></p>
+              <p class="text-xs text-txt-muted">PDF format, max 10MB</p>
+            </div>
+            <div id="fileInfo" class="hidden">
+              <svg class="w-12 h-12 text-accent-emerald mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <p class="text-txt-primary font-body font-semibold" id="fileName">file.pdf</p>
+              <p class="text-xs text-txt-muted" id="fileSize">0 KB</p>
+            </div>
+          </div>
+
+          <!-- Form fields -->
+          <div class="grid sm:grid-cols-2 gap-4 mb-6">
+            <div>
+              <label class="block text-sm text-txt-secondary mb-1.5 font-medium">Full Name</label>
+              <input type="text" class="input-field" placeholder="John Doe" required id="cvName" />
+            </div>
+            <div>
+              <label class="block text-sm text-txt-secondary mb-1.5 font-medium">Email</label>
+              <input type="email" class="input-field" placeholder="you@example.com" required id="cvEmail" />
+            </div>
+            <div>
+              <label class="block text-sm text-txt-secondary mb-1.5 font-medium">Phone</label>
+              <input type="tel" class="input-field" placeholder="+1 234 567 890" id="cvPhone" />
+            </div>
+            <div>
+              <label class="block text-sm text-txt-secondary mb-1.5 font-medium">City</label>
+              <input type="text" class="input-field" placeholder="New York" id="cvCity" />
+            </div>
+          </div>
+
+          <button type="submit" class="btn-glow bg-brand text-white px-8 py-3.5 rounded-xl font-semibold text-base inline-flex items-center gap-2" id="submitBtn">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            Analyze My CV
+          </button>
+        </form>
+
+        <!-- Upload error -->
+        <div id="uploadError" class="hidden mt-4 bg-accent-rose/10 border border-accent-rose/20 rounded-xl px-4 py-3 text-sm text-accent-rose"></div>
+        <div id="uploadSuccess" class="hidden mt-4 bg-accent-emerald/10 border border-accent-emerald/20 rounded-xl px-4 py-3 text-sm text-accent-emerald"></div>
+      </div>
+    </section>
+
+    <!-- Analysis History -->
+    <section class="fade-in fade-in-delay-1">
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-brand/10 border border-brand/20 flex items-center justify-center">
+            <svg class="w-5 h-5 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div>
+            <h2 class="font-display font-700 text-2xl tracking-tight">Analysis History</h2>
+            <p class="text-sm text-txt-muted">Your past CV analyses and scores</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-surface/60 backdrop-blur-sm border border-surface-float/50 rounded-3xl overflow-hidden">
+        <!-- Table header -->
+        <div class="grid grid-cols-12 gap-4 px-6 py-4 border-b border-surface-float/50 text-xs text-txt-muted uppercase tracking-wider font-semibold">
+          <div class="col-span-2">Date</div>
+          <div class="col-span-4">File</div>
+          <div class="col-span-2 text-center">Score</div>
+          <div class="col-span-2 text-center">Status</div>
+          <div class="col-span-2 text-right">Action</div>
+        </div>
+
+        <!-- Table body -->
+        <div id="historyBody">
+          <!-- Placeholder rows — will be replaced by Supabase data -->
+          <div class="grid grid-cols-12 gap-4 px-6 py-4 border-b border-surface-float/30 items-center hover:bg-surface-hover/30 transition-colors">
+            <div class="col-span-2 text-sm text-txt-secondary">2026-03-20</div>
+            <div class="col-span-4 text-sm text-txt-primary font-medium flex items-center gap-2">
+              <svg class="w-4 h-4 text-accent-rose flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"/></svg>
+              Resume-JohnDoe-2026.pdf
+            </div>
+            <div class="col-span-2 text-center"><span class="score-badge score-high">82</span></div>
+            <div class="col-span-2 text-center">
+              <span class="status-badge status-completed">
+                <span class="w-1.5 h-1.5 rounded-full bg-accent-emerald"></span>
+                Completed
+              </span>
+            </div>
+            <div class="col-span-2 text-right">
+              <button class="text-sm text-brand-light hover:text-brand transition-colors font-semibold">View Report</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 gap-4 px-6 py-4 border-b border-surface-float/30 items-center hover:bg-surface-hover/30 transition-colors">
+            <div class="col-span-2 text-sm text-txt-secondary">2026-03-15</div>
+            <div class="col-span-4 text-sm text-txt-primary font-medium flex items-center gap-2">
+              <svg class="w-4 h-4 text-accent-rose flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"/></svg>
+              CV-March-Update.pdf
+            </div>
+            <div class="col-span-2 text-center"><span class="score-badge score-mid">65</span></div>
+            <div class="col-span-2 text-center">
+              <span class="status-badge status-completed">
+                <span class="w-1.5 h-1.5 rounded-full bg-accent-emerald"></span>
+                Completed
+              </span>
+            </div>
+            <div class="col-span-2 text-right">
+              <button class="text-sm text-brand-light hover:text-brand transition-colors font-semibold">View Report</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-surface-hover/30 transition-colors">
+            <div class="col-span-2 text-sm text-txt-secondary">2026-03-10</div>
+            <div class="col-span-4 text-sm text-txt-primary font-medium flex items-center gap-2">
+              <svg class="w-4 h-4 text-accent-rose flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"/></svg>
+              MyResume-v1.pdf
+            </div>
+            <div class="col-span-2 text-center"><span class="score-badge score-low">43</span></div>
+            <div class="col-span-2 text-center">
+              <span class="status-badge status-completed">
+                <span class="w-1.5 h-1.5 rounded-full bg-accent-emerald"></span>
+                Completed
+              </span>
+            </div>
+            <div class="col-span-2 text-right">
+              <button class="text-sm text-brand-light hover:text-brand transition-colors font-semibold">View Report</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty state (hidden by default) -->
+        <div id="emptyState" class="hidden px-6 py-16 text-center">
+          <svg class="w-16 h-16 text-txt-muted mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <p class="text-txt-secondary mb-1">No analyses yet</p>
+          <p class="text-sm text-txt-muted">Upload your first CV above to get started</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Upload progress overlay -->
+  <div class="upload-overlay hidden" id="uploadOverlay">
+    <div class="text-center">
+      <div class="spinner mx-auto mb-6"></div>
+      <h3 class="font-display font-700 text-xl mb-2">Analyzing your CV...</h3>
+      <p class="text-sm text-txt-secondary">This usually takes 20-30 seconds</p>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const WEBHOOK_URL = CONFIG.WEBHOOK_URL;
+    const sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+
+    // Auth guard
+    let currentUser = null;
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        window.location.href = 'login.html';
+        return;
+      }
+      currentUser = session.user;
+      const name = currentUser.user_metadata?.full_name || currentUser.email?.split('@')[0] || 'User';
+      document.getElementById('userName').textContent = name;
+      document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
+      document.getElementById('cvName').value = name;
+      document.getElementById('cvEmail').value = currentUser.email || '';
+    })();
+
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await sb.auth.signOut();
+      window.location.href = 'login.html';
+    });
+
+    // File drop zone
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('cvFile');
+    const dropContent = document.getElementById('dropContent');
+    const fileInfo = document.getElementById('fileInfo');
+    let selectedFile = null;
+
+    ['dragenter', 'dragover'].forEach(ev => {
+      dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files[0];
+      if (file && file.type === 'application/pdf') handleFile(file);
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) handleFile(fileInput.files[0]);
+    });
+
+    function handleFile(file) {
+      selectedFile = file;
+      dropZone.classList.add('has-file');
+      dropContent.classList.add('hidden');
+      fileInfo.classList.remove('hidden');
+      document.getElementById('fileName').textContent = file.name;
+      document.getElementById('fileSize').textContent = (file.size / 1024).toFixed(1) + ' KB';
+    }
+
+    // Form submit
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!selectedFile) return;
+
+      const errorEl = document.getElementById('uploadError');
+      const successEl = document.getElementById('uploadSuccess');
+      const overlay = document.getElementById('uploadOverlay');
+      errorEl.classList.add('hidden');
+      successEl.classList.add('hidden');
+      overlay.classList.remove('hidden');
+
+      try {
+        // Convert file to base64
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(',')[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(selectedFile);
+        });
+
+        // Send to webhook
+        const response = await fetch(WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('cvName').value,
+            email: document.getElementById('cvEmail').value,
+            phone: document.getElementById('cvPhone').value,
+            city: document.getElementById('cvCity').value,
+            cv_file: base64,
+            filename: selectedFile.name,
+          }),
+        });
+
+        if (!response.ok) throw new Error('Upload failed. Please try again.');
+
+        overlay.classList.add('hidden');
+        successEl.textContent = 'Your CV has been submitted! Check your email for the analysis report.';
+        successEl.classList.remove('hidden');
+
+        // Reset form
+        selectedFile = null;
+        dropZone.classList.remove('has-file');
+        dropContent.classList.remove('hidden');
+        fileInfo.classList.add('hidden');
+        fileInput.value = '';
+      } catch (err) {
+        overlay.classList.add('hidden');
+        errorEl.textContent = err.message || 'Something went wrong. Please try again.';
+        errorEl.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>

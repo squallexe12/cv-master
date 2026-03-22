@@ -1,0 +1,20 @@
+# Credentials
+config.js
+
+# Node
+node_modules/
+
+# Dev tools
+temporary screenshots/
+serve.mjs
+screenshot.mjs
+package.json
+package-lock.json
+
+# Claude
+CLAUDE.md
+.claude/
+
+# Project internals
+docs/
+CV SaaS – Initial CV Analysis.json
